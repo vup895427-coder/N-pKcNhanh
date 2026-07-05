@@ -1,0 +1,216 @@
+import React, { useState } from 'react';
+import { 
+  Cat, ShoppingCart, CheckCircle, X, Sparkles, User, Settings, 
+  CreditCard, LogIn, Plus, Trash2, Tag, Percent, History, Edit3, Lock, ShieldCheck, LogOut, Package
+} from 'lucide-react';
+
+// Assets
+const AVATARS = [
+  "avatar-anime-20.jpg",
+  "avatar-anime-nam-buon-13.jpg",
+  "images (1).jpeg",
+  "images (2).jpeg",
+  "images (3).jpeg",
+  "images (4).jpeg",
+  "images.jpeg"
+];
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('home');
+  const [notification, setNotification] = useState(null);
+  
+  // Data
+  const [packages, setPackages] = useState([
+    { id: 1, name: "Gói Mèo Con", kc: 113, price: 19500 },
+    { id: 2, name: "Gói Mèo Nhỏ", kc: 283, price: 49000 },
+    { id: 3, name: "Gói Mèo Lớn", kc: 566, price: 98000 },
+    { id: 4, name: "Gói Mèo VIP", kc: 1132, price: 195000 },
+    { id: 5, name: "Gói Mèo Đại Gia", kc: 2830, price: 485000 },
+  ]);
+  const [coupons, setCoupons] = useState([{ code: 'NEKO10', discount: 10000 }]);
+  const [deposits, setDeposits] = useState([]);
+  const [buyModal, setBuyModal] = useState(null);
+
+  const isAdmin = user?.username === "phamvuzz17293003073@@@";
+  const notify = (msg) => { setNotification(msg); setTimeout(() => setNotification(null), 3000); };
+
+  // Handlers
+  const handleAuth = (e) => {
+    e.preventDefault();
+    const username = e.target.username.value;
+    const password = e.target.password.value;
+    
+    // Check Admin
+    if (username === "phamvuzz17293003073@@@" && password === "phamvuchatvailon17635382@") {
+      setUser({ username, balance: 0, avatar: AVATARS[0], email: "admin@nekoshop.com" });
+    } else {
+      setUser({ username, balance: 0, avatar: AVATARS[1], email: "user@example.com" });
+    }
+    setActiveTab('home');
+    notify("Chào mừng bạn đến với Neko Shop!");
+  };
+
+  const calculateTotal = (pkg, qty, code) => {
+    const subtotal = pkg.price * qty;
+    const coupon = coupons.find(c => c.code === code);
+    return subtotal - (coupon ? coupon.discount : 0);
+  };
+
+  const handleBuy = () => {
+    if(!user) { notify("Vui lòng đăng nhập!"); return; }
+    notify("Đơn hàng đã gửi tới Admin duyệt!");
+    setBuyModal(null);
+  };
+
+  // Admin Actions
+  const updatePackage = (id, field, value) => {
+    setPackages(prev => prev.map(p => p.id === id ? {...p, [field]: value} : p));
+  };
+
+  const handleApprove = (id) => {
+    setDeposits(prev => prev.map(d => d.id === id ? {...d, status: 'Đã Duyệt'} : d));
+    setUser(prev => prev ? {...prev, balance: (prev.balance || 0) + 50000} : null); // Mock add balance
+    notify("Đã duyệt đơn!");
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans pb-24">
+      {notification && <div className="fixed top-20 right-4 z-[9999] bg-pink-600 text-white px-6 py-3 rounded-2xl shadow-lg border border-pink-400 animate-in slide-in-from-right">{notification}</div>}
+
+      {/* Nav */}
+      <nav className="fixed top-0 w-full z-40 bg-slate-950/80 backdrop-blur-xl border-b border-white/10 px-6 py-4 flex justify-between items-center">
+        <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveTab('home')}>
+          <div className="bg-pink-600 p-2 rounded-xl text-white"><Cat size={24} /></div>
+          <span className="text-xl font-black text-white">NEKO<span className="text-pink-500">SHOP</span></span>
+        </div>
+        
+        <div className="flex items-center gap-4">
+          {user ? (
+            <div className="flex items-center gap-4">
+              <span className="text-pink-500 font-bold hidden md:block">Ví: {user.balance?.toLocaleString()} VNĐ</span>
+              <div className="w-10 h-10 rounded-full border-2 border-pink-500 overflow-hidden cursor-pointer" onClick={() => setActiveTab('profile')}>
+                <img src={user.avatar} className="w-full h-full object-cover" alt="avatar"/>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => setActiveTab('login')} className="px-5 py-2 bg-pink-600 hover:bg-pink-500 rounded-full font-bold text-white transition-all">Đăng Nhập</button>
+          )}
+        </div>
+      </nav>
+
+      <main className="pt-28 px-4 max-w-5xl mx-auto space-y-8">
+        
+        {/* Auth Pages */}
+        {(activeTab === 'login' || activeTab === 'register') && (
+          <div className="max-w-md mx-auto bg-slate-900 p-8 rounded-3xl border border-slate-800">
+            <h2 className="text-2xl font-bold text-white mb-6">{activeTab === 'login' ? 'Đăng Nhập' : 'Đăng Ký'}</h2>
+            <form onSubmit={handleAuth} className="space-y-4">
+              <input name="username" required placeholder="Tên đăng nhập" className="w-full bg-slate-800 p-4 rounded-xl" />
+              <input name="password" type="password" required placeholder="Mật khẩu" className="w-full bg-slate-800 p-4 rounded-xl" />
+              {activeTab === 'register' && <input placeholder="Email" className="w-full bg-slate-800 p-4 rounded-xl" />}
+              <button type="submit" className="w-full bg-pink-600 py-4 rounded-xl font-bold">Tiếp Tục</button>
+            </form>
+            <p className="text-center mt-4 text-slate-400 cursor-pointer" onClick={() => setActiveTab(activeTab === 'login' ? 'register' : 'login')}>
+              {activeTab === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
+            </p>
+          </div>
+        )}
+
+        {/* Home */}
+        {activeTab === 'home' && (
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {packages.map((pkg) => (
+              <div key={pkg.id} className="bg-slate-900 border border-slate-800 p-6 rounded-3xl hover:border-pink-500 transition-all shadow-xl">
+                <h3 className="text-xl font-bold mb-2 text-white">{pkg.name}</h3>
+                <p className="text-3xl font-black text-pink-500 mb-6">{pkg.kc.toLocaleString()} KC</p>
+                <button onClick={() => setBuyModal({ ...pkg, qty: 1, coupon: '' })} className="w-full py-3 border border-pink-500 text-pink-500 rounded-xl font-bold hover:bg-pink-500 hover:text-white transition-all">
+                  Mua {pkg.price.toLocaleString()}đ
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {/* Admin Panel */}
+        {isAdmin && activeTab === 'admin' && (
+          <div className="space-y-8 animate-in fade-in">
+            <h2 className="text-2xl font-bold text-pink-500 flex items-center gap-2"><Settings /> Admin Control Panel</h2>
+            
+            {/* Manage Packages */}
+            <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800">
+              <h3 className="font-bold mb-4">Quản Lý Sản Phẩm (Giá & KC)</h3>
+              <div className="grid gap-4">
+                {packages.map(p => (
+                  <div key={p.id} className="grid grid-cols-4 gap-2 items-center bg-slate-800 p-3 rounded-lg">
+                    <span>{p.name}</span>
+                    <input type="number" className="bg-slate-900 p-1 rounded" value={p.kc} onChange={(e) => updatePackage(p.id, 'kc', Number(e.target.value))} />
+                    <input type="number" className="bg-slate-900 p-1 rounded" value={p.price} onChange={(e) => updatePackage(p.id, 'price', Number(e.target.value))} />
+                    <button className="bg-blue-600 px-2 py-1 rounded">Lưu</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Coupons */}
+            <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800">
+              <h3 className="font-bold mb-4">Tạo Mã Giảm Giá</h3>
+              <form onSubmit={(e) => { e.preventDefault(); setCoupons([...coupons, {code: e.target.c.value, discount: Number(e.target.d.value)}]); }} className="flex gap-2">
+                <input name="c" placeholder="Code" className="bg-slate-800 p-2 rounded flex-1"/>
+                <input name="d" type="number" placeholder="Tiền giảm" className="bg-slate-800 p-2 rounded flex-1"/>
+                <button className="bg-pink-600 px-4 py-2 rounded font-bold">Thêm</button>
+              </form>
+            </div>
+            
+            {/* Deposits */}
+            <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800">
+              <h3 className="font-bold mb-4">Duyệt Thẻ</h3>
+              {deposits.map(d => (
+                <div key={d.id} className="flex justify-between p-3 bg-slate-800 mb-2 rounded">
+                  <span>{d.amount}đ - {d.status}</span>
+                  <button onClick={() => handleApprove(d.id)} className="bg-green-600 px-3 rounded">Duyệt</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'recharge' && (
+          <div className="bg-slate-900 p-8 rounded-3xl border border-slate-800 max-w-md mx-auto">
+             <h2 className="text-2xl font-bold mb-6 text-white">Nạp Thẻ</h2>
+             <select className="w-full bg-slate-800 p-4 rounded-xl mb-4 border border-slate-700">
+               <option>Viettel</option><option>VinaPhone</option><option>Mobifone</option>
+             </select>
+             <input type="number" placeholder="Số tiền" className="w-full bg-slate-800 p-4 rounded-xl mb-4" />
+             <input placeholder="Seri" className="w-full bg-slate-800 p-4 rounded-xl mb-4" />
+             <input placeholder="Mã thẻ" className="w-full bg-slate-800 p-4 rounded-xl mb-4" />
+             <button onClick={() => { setDeposits([...deposits, {id: Date.now(), amount: 50000, status: 'Chờ duyệt'}]); notify("Đã gửi thẻ!"); }} className="w-full bg-pink-600 py-4 rounded-xl font-bold">Nạp Thẻ</button>
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="fixed bottom-0 w-full bg-slate-950 border-t border-slate-800 p-4 flex justify-around">
+         <button onClick={() => setActiveTab('home')} className="flex flex-col items-center text-pink-500"><ShoppingCart size={20}/><span className="text-xs">Shop</span></button>
+         <button onClick={() => setActiveTab('recharge')} className="flex flex-col items-center text-slate-400"><CreditCard size={20}/><span className="text-xs">Nạp</span></button>
+         {isAdmin && <button onClick={() => setActiveTab('admin')} className="flex flex-col items-center text-slate-400"><Settings size={20}/><span className="text-xs">Admin</span></button>}
+      </footer>
+
+      {/* Buy Modal */}
+      {buyModal && (
+        <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-slate-900 p-8 rounded-3xl w-full max-w-sm border border-pink-500/50">
+            <h2 className="text-xl font-bold text-white mb-4">Mua {buyModal.name}</h2>
+            <div className="space-y-4">
+              <input type="number" defaultValue={1} onChange={(e) => setBuyModal({...buyModal, qty: Number(e.target.value)})} className="w-full p-3 bg-slate-800 rounded-xl" placeholder="Số lượng" />
+              <input onChange={(e) => setBuyModal({...buyModal, coupon: e.target.value})} className="w-full p-3 bg-slate-800 rounded-xl" placeholder="Mã giảm giá" />
+              <div className="text-xl font-bold text-pink-500">Tổng: {calculateTotal(buyModal, buyModal.qty, buyModal.coupon).toLocaleString()}đ</div>
+              <button onClick={handleBuy} className="w-full bg-pink-600 py-3 rounded-xl font-bold">Xác Nhận Mua</button>
+              <button onClick={() => setBuyModal(null)} className="w-full text-slate-500">Hủy</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
